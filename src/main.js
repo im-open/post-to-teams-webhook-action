@@ -15,36 +15,37 @@ Inputs Examples:
 */
 
 async function run() {
-  const url = core.getInput('URL', {required: true, trimWhitespace: true});
-  const text = core.getInput('text', {required: true, trimWhitespace: true});
-  const themeColor = core.getInput('themeColor', {trimWhitespace: true});
-  const title = core.getInput('title', {trimWhitespace: true});
-  const sections = core.getMultilineInput('sections', {trimWhitespace: true});
+  const url = core.getInput('URL', { required: true, trimWhitespace: true });
+  const text = core.getInput('text', { required: true, trimWhitespace: true });
+  const themeColor = core.getInput('themeColor', { trimWhitespace: true });
+  const title = core.getInput('title', { trimWhitespace: true });
+  const sections = core.getMultilineInput('sections', { trimWhitespace: true });
 
   let requestObj = {
-    "@type": "MessageCard",
-    "@context": "https://schema.org/extensions",
-    "text": text,
+    '@type': 'MessageCard',
+    '@context': 'https://schema.org/extensions',
+    text: text
   };
 
-  if(themeColor) {
+  if (themeColor) {
     requestObj.themeColor = themeColor;
   }
-  if(title) {
+  if (title) {
     requestObj.title = title;
   }
-  if(sections) {
+  if (sections) {
     const sectionsObj = JSON.parse(sections);
     //TODO: ensure that sectionsObj is an array and that all the members of that array are objects.
     requestObj.sections = sectionsObj;
   }
 
   try {
-    var resp = await axios.post(url, requestObj, {headers: {'content-type': 'application/json'}});
-    core.info(resp.toJSON())
-  }
-  catch (error) {
-    core.setFailed(`Action failed with error ${error}`)
+    var resp = await axios.post(url, requestObj, {
+      headers: { 'content-type': 'application/json' }
+    });
+    core.info(resp.toJSON());
+  } catch (error) {
+    core.setFailed(`Action failed with error ${error}`);
   }
 }
 

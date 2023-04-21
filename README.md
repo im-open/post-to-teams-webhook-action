@@ -6,7 +6,6 @@ This action posts any MessageCard content to Teams through the Webhook connector
 
 - [Post to MS Teams Webhook Connector Action](#post-to-ms-teams-webhook-connector-action)
   - [Index](#index)
-  - [TODOs](#todos)
   - [Inputs](#inputs)
   - [Outputs](#outputs)
   - [Usage Examples](#usage-examples)
@@ -16,30 +15,15 @@ This action posts any MessageCard content to Teams through the Webhook connector
   - [Code of Conduct](#code-of-conduct)
   - [License](#license)
 
-## TODOs
-
-- README.md
-  - [ ] Update the Inputs section with the correct action inputs
-  - [ ] Update the Usage Example section with the correct usage
-- Repository Settings
-  - [ ] On the *Options* tab check the box to *Automatically delete head branches*
-  - [ ] On the *Options* tab update the repository's visibility (must be done by an org owner)
-  - [ ] On the *Branches* tab add a branch protection rule
-    - [ ] Check *Require pull request reviews before merging*
-    - [ ] Check *Dismiss stale pull request approvals when new commits are pushed*
-    - [ ] Check *Require review from Code Owners*
-    - [ ] Check *Require status checks to pass before merging*
-    - [ ] Check *Require branches to be up to date before merging*
-    - [ ] Add `build` to the list of required status checks.  This will need to be done after the first `build` workflow runs.
-    - [ ] Check *Do not allow bypassing the above settings*
-  - [ ] On the *Manage Access* tab add the appropriate groups
-- Search for any remaining TODOs and address them.
-
 ## Inputs
 
 | Parameter | Is Required | Default | Description           |
 | --------- | ----------- | ------- | --------------------- |
-| `input`   | true        |         | Description goes here |
+| `URL`   | true        |         | The configured Webhook connector's URL. |
+| `themeColor` | false | _none_ | An optional six hexadecimal digit color value displayed with the card. |
+| `title` | false | _none_ | An optional plain text title to display prominently at the top of the card. |
+| `text` | true |    | The primary text of the card in Markdown format. |
+| `sections` | false | _none_ | Text containing a JSON array of section objects. See details below. |
 
 ## Outputs
 
@@ -65,9 +49,36 @@ jobs:
             *Markdown* content can be **included** in the message card. See [Here](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/cards-format?source=recommendations&tabs=connector-md%2Cdesktop%2Cconnector-html#format-cards-with-markdown) for details.
           sections: |
             [
-
+              {
+                "activityImage": "https://connectorsdemo.azurewebsites.net/images/MSC12_Oscar_002.jpg",
+                "activityTitle": "Azure Change Detector",
+                "activitySubtitle": "Detected",
+                "text": "# Please look at the following\n\n**Something changed** and was detected by a *scheduled workflow*",
+                "potentialAction": [
+                  {
+                    "@type": "OpenUri",
+                    "name": "View conversation"
+                    "targets": [
+                      {
+                        "os": "default",
+                        "uri": "https://..."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "text": "# Detected unexpected Azure changes",
+                "facts": [
+                  { "name": "Resource Group", "value": "[My-Custom-RGRP](https://portal.azure.com/#view/HubsExtension/BrowseResourceGroups)"}
+                  { "name": "Workflow Run:", "value": "https://github.com/org/my-custom-infrastructure/actions/runs/4737183183" },
+              }
             ]
 ```
+
+See [Legacy actionable message card reference](https://learn.microsoft.com/en-us/outlook/actionable-messages/message-card-reference#section-fields) for the details of what can be placed in section objects.
+
+See [Format cards in Microsoft Teams](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/cards-format?source=recommendations&tabs=connector-md%2Cdesktop%2Cconnector-html#format-cards-with-markdown) for information about Markdown usage. **Note** that this action—and the Teams webhook connector—only supports "connector cards for Microsoft 365 Groups" and does not support "Adaptive Cards".
 
 ## Contributing
 
@@ -121,6 +132,6 @@ This project has adopted the [im-open's Code of Conduct](https://github.com/im-o
 
 ## License
 
-Copyright &copy; 2022, Extend Health, LLC. Code released under the [MIT license](LICENSE).
+Copyright &copy; 2023, Extend Health, LLC. Code released under the [MIT license](LICENSE).
 
 [git-version-lite]: https://github.com/im-open/git-version-lite

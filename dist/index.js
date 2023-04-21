@@ -15456,7 +15456,7 @@ async function run() {
   let requestObj = {
     '@type': 'MessageCard',
     '@context': 'https://schema.org/extensions',
-    text: text
+    text
   };
   if (themeColor) {
     requestObj.themeColor = themeColor;

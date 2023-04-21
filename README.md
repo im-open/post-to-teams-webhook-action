@@ -1,34 +1,26 @@
-# javascript-action-template
+# Post to MS Teams Webhook Connector Action
 
-This template can be used to quickly start a new custom js action repository.  Click the `Use this template` button at the top to get started.
+This action posts any MessageCard content to Teams through the Webhook connector.
 
 ## Index
 
-- [Inputs](#inputs)
-- [Outputs](#outputs)
-- [Usage Examples](#usage-examples)
-- [Contributing](#contributing)
-  - [Recompiling](#recompiling-manually)
-  - [Incrementing the Version](#incrementing-the-version)
-- [Code of Conduct](#code-of-conduct)
-- [License](#license)
+- [Post to MS Teams Webhook Connector Action](#post-to-ms-teams-webhook-connector-action)
+  - [Index](#index)
+  - [TODOs](#todos)
+  - [Inputs](#inputs)
+  - [Outputs](#outputs)
+  - [Usage Examples](#usage-examples)
+  - [Contributing](#contributing)
+    - [Recompiling Manually](#recompiling-manually)
+    - [Incrementing the Version](#incrementing-the-version)
+  - [Code of Conduct](#code-of-conduct)
+  - [License](#license)
 
 ## TODOs
 
 - README.md
   - [ ] Update the Inputs section with the correct action inputs
-  - [ ] Update the Outputs section with the correct action outputs
   - [ ] Update the Usage Example section with the correct usage
-- package.json
-  - [ ] Update the `name` with the new action value
-- src/main.js
-  - [ ] Implement your custom javascript action
-- action.yml
-  - [ ] Fill in the correct name, description, inputs and outputs
-- .prettierrc.json
-  - [ ] Update any preferences you might have
-- CODEOWNERS
-  - [ ] Update as appropriate
 - Repository Settings
   - [ ] On the *Options* tab check the box to *Automatically delete head branches*
   - [ ] On the *Options* tab update the repository's visibility (must be done by an org owner)
@@ -41,26 +33,6 @@ This template can be used to quickly start a new custom js action repository.  C
     - [ ] Add `build` to the list of required status checks.  This will need to be done after the first `build` workflow runs.
     - [ ] Check *Do not allow bypassing the above settings*
   - [ ] On the *Manage Access* tab add the appropriate groups
-- About Section (accessed on the main page of the repo, click the gear icon to edit)
-  - [ ] The repo should have a short description of what it is for
-  - [ ] Add one of the following topic tags:
-    | Topic Tag       | Usage                                    |
-    | --------------- | ---------------------------------------- |
-    | az              | For actions related to Azure             |
-    | code            | For actions related to building code     |
-    | certs           | For actions related to certificates      |
-    | db              | For actions related to databases         |
-    | git             | For actions related to Git               |
-    | iis             | For actions related to IIS               |
-    | microsoft-teams | For actions related to Microsoft Teams   |
-    | svc             | For actions related to Windows Services  |
-    | jira            | For actions related to Jira              |
-    | meta            | For actions related to running workflows |
-    | pagerduty       | For actions related to PagerDuty         |
-    | test            | For actions related to testing           |
-    | tf              | For actions related to Terraform         |
-  - [ ] Add any additional topics for an action if they apply
-  - [ ] The Packages and Environments boxes can be unchecked
 - Search for any remaining TODOs and address them.
 
 ## Inputs
@@ -71,23 +43,30 @@ This template can be used to quickly start a new custom js action repository.  C
 
 ## Outputs
 
-| Output   | Description           | Possible Values |
-| -------- | --------------------- | --------------- |
-| `output` | Description goes here |                 |
+This action does not produce any output.
 
 ## Usage Examples
 
 ```yml
 jobs:
-  jobname: # TODO: fix the job name
-    runs-on: ubuntu-20.04
+  jobname: 
+    runs-on: ubuntu-latest # this action will work on any runner
     steps:
-      - uses: actions/checkout@v3
 
-      - name: ''
-        uses: im-open/thisrepo@v1.0.0 # TODO:  fix the action name
+      - name: Post message to Teams
+        uses: im-open/post-to-teams-webhook-action@v1.0.0
         with:
-          input: ''
+          URL: 'https://...' # Get this from the configured WebHook connector in an MS Teams channel
+          title: An optional plain text title for the top of the card
+          themeColor: 2ea44f # A decent green to signal success
+          text: |
+            # Heading
+
+            *Markdown* content can be **included** in the message card. See [Here](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/cards-format?source=recommendations&tabs=connector-md%2Cdesktop%2Cconnector-html#format-cards-with-markdown) for details.
+          sections: |
+            [
+
+            ]
 ```
 
 ## Contributing

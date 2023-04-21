@@ -1,11 +1,5 @@
-const core = require('@actions/core'); // TODO:  Run `npm install @actions/core` to get latest version
-// const github = require('@actions/github');  // TODO:  run an npm install for this if using
-
-// When used, this requiredArgOptions will cause the action to error if a value has not been provided.
-const requiredArgOptions = {
-  required: true,
-  trimWhitespace: true
-};
+const core = require('@actions/core');
+const axios = require('axios');
 
 /*
 Getting different inputs
@@ -18,28 +12,40 @@ Inputs Examples:
   const myRequiredInput = core.getInput('required', requiredArgOptions);  // Getting string input (required)
 
 
-When using octokit:
-  - When making get requests for lists of items, use the paginate function
-  - When expecting a response, the action.then().catch() pattern is preferred over try/catch
-Octokit Examples:
-  const token = core.getInput('github-token', requiredArgOptions);
-  const octokit = github.getOctokit(token);
-  await octokit
-    .paginate(octokit.rest.issues.listComments, {
-      owner: github.context.repo.owner,
-      repo: github.context.repo.repo,
-      issue_number: github.context.payload.pull_request.number
-    })
-    .then(comments => {
-      console.log(`There are ${comments.length} comments`);
-    })
-    .catch(error => {
-      core.info(`Failed to list PR comments. Error code: ${error.message}.`);
-    });
 */
 
 async function run() {
-  // TODO:  Implement the action
+  const url = core.getInput('URL', {required: true, trimWhitespace: true});
+  const text = core.getInput('text', {required: true, trimWhitespace: true});
+  const themeColor = core.getInput('themeColor', {trimWhitespace: true});
+  const title = core.getInput('title', {trimWhitespace: true});
+  const sections = core.getMultilineInput('sections', {trimWhitespace: true});
+
+  let requestObj = {
+    "@type": "MessageCard",
+    "@context": "https://schema.org/extensions",
+    "text": text,
+  };
+
+  if(themeColor) {
+    requestObj.themeColor = themeColor;
+  }
+  if(title) {
+    requestObj.title = title;
+  }
+  if(sections) {
+    const sectionsObj = JSON.parse(sections);
+    //TODO: ensure that sectionsObj is an array and that all the members of that array are objects.
+    requestObj.sections = sectionsObj;
+  }
+
+  try {
+    var resp = await axios.post(url, requestObj, {headers: {'content-type': 'application/json'}});
+    core.info(resp.toJSON())
+  }
+  catch (error) {
+    core.setFailed(`Action failed with error ${error}`)
+  }
 }
 
 run();

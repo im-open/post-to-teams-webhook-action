@@ -19,7 +19,7 @@ async function run() {
   const text = core.getInput('text', { required: true, trimWhitespace: true });
   const themeColor = core.getInput('themeColor', { trimWhitespace: true });
   const title = core.getInput('title', { trimWhitespace: true });
-  const sections = core.getMultilineInput('sections', { trimWhitespace: true });
+  const sections = core.getMultilineInput('sections', { trimWhitespace: true }).join('');
 
   let requestObj = {
     '@type': 'MessageCard',

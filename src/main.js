@@ -43,7 +43,7 @@ async function run() {
     var resp = await axios.post(url, requestObj, {
       headers: { 'content-type': 'application/json' }
     });
-    core.info(resp.toJSON());
+    core.info(`Response Status from Teams Webhook: ${resp.status}`);
   } catch (error) {
     core.setFailed(`Action failed with error ${error}`);
   }

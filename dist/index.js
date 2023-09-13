@@ -15452,7 +15452,7 @@ async function run() {
   const text = core.getInput('text', { required: true, trimWhitespace: true });
   const themeColor = core.getInput('themeColor', { trimWhitespace: true });
   const title = core.getInput('title', { trimWhitespace: true });
-  const sections = core.getMultilineInput('sections', { trimWhitespace: true });
+  const sections = core.getMultilineInput('sections', { trimWhitespace: true }).join('');
   let requestObj = {
     '@type': 'MessageCard',
     '@context': 'https://schema.org/extensions',
@@ -15472,7 +15472,7 @@ async function run() {
     var resp = await axios.post(url, requestObj, {
       headers: { 'content-type': 'application/json' }
     });
-    core.info(resp.toJSON());
+    core.info(`Response Status from Teams Webhook: ${resp.status}`);
   } catch (error) {
     core.setFailed(`Action failed with error ${error}`);
   }

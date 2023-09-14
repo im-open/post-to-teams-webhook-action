@@ -1,94 +1,84 @@
-# javascript-action-template
+# Post to MS Teams Webhook Connector Action
 
-This template can be used to quickly start a new custom js action repository.  Click the `Use this template` button at the top to get started.
+This action posts any MessageCard content to Teams through the Webhook connector.
 
 ## Index
 
-- [Inputs](#inputs)
-- [Outputs](#outputs)
-- [Usage Examples](#usage-examples)
-- [Contributing](#contributing)
-  - [Recompiling](#recompiling-manually)
-  - [Incrementing the Version](#incrementing-the-version)
-- [Code of Conduct](#code-of-conduct)
-- [License](#license)
-
-## TODOs
-
-- README.md
-  - [ ] Update the Inputs section with the correct action inputs
-  - [ ] Update the Outputs section with the correct action outputs
-  - [ ] Update the Usage Example section with the correct usage
-- package.json
-  - [ ] Update the `name` with the new action value
-- src/main.js
-  - [ ] Implement your custom javascript action
-- action.yml
-  - [ ] Fill in the correct name, description, inputs and outputs
-- .prettierrc.json
-  - [ ] Update any preferences you might have
-- CODEOWNERS
-  - [ ] Update as appropriate
-- Repository Settings
-  - [ ] On the *Options* tab check the box to *Automatically delete head branches*
-  - [ ] On the *Options* tab update the repository's visibility (must be done by an org owner)
-  - [ ] On the *Branches* tab add a branch protection rule
-    - [ ] Check *Require pull request reviews before merging*
-    - [ ] Check *Dismiss stale pull request approvals when new commits are pushed*
-    - [ ] Check *Require review from Code Owners*
-    - [ ] Check *Require status checks to pass before merging*
-    - [ ] Check *Require branches to be up to date before merging*
-    - [ ] Add `build` to the list of required status checks.  This will need to be done after the first `build` workflow runs.
-    - [ ] Check *Do not allow bypassing the above settings*
-  - [ ] On the *Manage Access* tab add the appropriate groups
-- About Section (accessed on the main page of the repo, click the gear icon to edit)
-  - [ ] The repo should have a short description of what it is for
-  - [ ] Add one of the following topic tags:
-    | Topic Tag       | Usage                                    |
-    | --------------- | ---------------------------------------- |
-    | az              | For actions related to Azure             |
-    | code            | For actions related to building code     |
-    | certs           | For actions related to certificates      |
-    | db              | For actions related to databases         |
-    | git             | For actions related to Git               |
-    | iis             | For actions related to IIS               |
-    | microsoft-teams | For actions related to Microsoft Teams   |
-    | svc             | For actions related to Windows Services  |
-    | jira            | For actions related to Jira              |
-    | meta            | For actions related to running workflows |
-    | pagerduty       | For actions related to PagerDuty         |
-    | test            | For actions related to testing           |
-    | tf              | For actions related to Terraform         |
-  - [ ] Add any additional topics for an action if they apply
-  - [ ] The Packages and Environments boxes can be unchecked
-- Search for any remaining TODOs and address them.
+- [Post to MS Teams Webhook Connector Action](#post-to-ms-teams-webhook-connector-action)
+  - [Index](#index)
+  - [Inputs](#inputs)
+  - [Outputs](#outputs)
+  - [Usage Examples](#usage-examples)
+  - [Contributing](#contributing)
+    - [Recompiling Manually](#recompiling-manually)
+    - [Incrementing the Version](#incrementing-the-version)
+  - [Code of Conduct](#code-of-conduct)
+  - [License](#license)
 
 ## Inputs
 
 | Parameter | Is Required | Default | Description           |
 | --------- | ----------- | ------- | --------------------- |
-| `input`   | true        |         | Description goes here |
+| `URL`   | true        |         | The configured Webhook connector's URL. |
+| `themeColor` | false | _none_ | An optional six hexadecimal digit color value displayed with the card. |
+| `title` | false | _none_ | An optional plain text title to display prominently at the top of the card. |
+| `text` | true |    | The primary text of the card in Markdown format. |
+| `sections` | false | _none_ | Text containing a JSON array of section objects. See details below. |
 
 ## Outputs
 
-| Output   | Description           | Possible Values |
-| -------- | --------------------- | --------------- |
-| `output` | Description goes here |                 |
+This action does not produce any output.
 
 ## Usage Examples
 
 ```yml
 jobs:
-  jobname: # TODO: fix the job name
-    runs-on: ubuntu-20.04
+  jobname: 
+    runs-on: ubuntu-latest # this action will work on any runner
     steps:
-      - uses: actions/checkout@v3
 
-      - name: ''
-        uses: im-open/thisrepo@v1.0.0 # TODO:  fix the action name
+      - name: Post message to Teams
+        uses: im-open/post-to-teams-webhook-action@v1.0.0
         with:
-          input: ''
+          URL: 'https://...' # Get this from the configured WebHook connector in an MS Teams channel
+          title: An optional plain text title for the top of the card
+          themeColor: 2ea44f # A decent green to signal success
+          text: |
+            # Heading
+
+            *Markdown* content can be **included** in the message card. See [Here](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/cards-format?source=recommendations&tabs=connector-md%2Cdesktop%2Cconnector-html#format-cards-with-markdown) for details.
+          sections: |
+            [
+              {
+                "activityImage": "https://connectorsdemo.azurewebsites.net/images/MSC12_Oscar_002.jpg",
+                "activityTitle": "Azure Change Detector",
+                "activitySubtitle": "Detected",
+                "text": "# Please look at the following\n\n**Something changed** and was detected by a *scheduled workflow*",
+                "potentialAction": [
+                  {
+                    "@type": "OpenUri",
+                    "name": "View conversation"
+                    "targets": [
+                      {
+                        "os": "default",
+                        "uri": "https://..."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "text": "# Detected unexpected Azure changes",
+                "facts": [
+                  { "name": "Resource Group", "value": "[My-Custom-RGRP](https://portal.azure.com/#view/HubsExtension/BrowseResourceGroups)"}
+                  { "name": "Workflow Run:", "value": "https://github.com/org/my-custom-infrastructure/actions/runs/4737183183" },
+              }
+            ]
 ```
+
+See [Legacy actionable message card reference](https://learn.microsoft.com/en-us/outlook/actionable-messages/message-card-reference#section-fields) for the details of what can be placed in section objects.
+
+See [Format cards in Microsoft Teams](https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/cards-format?source=recommendations&tabs=connector-md%2Cdesktop%2Cconnector-html#format-cards-with-markdown) for information about Markdown usage. **Note** that this action—and the Teams webhook connector—only supports "connector cards for Microsoft 365 Groups" and does not support "Adaptive Cards".
 
 ## Contributing
 
@@ -142,6 +132,6 @@ This project has adopted the [im-open's Code of Conduct](https://github.com/im-o
 
 ## License
 
-Copyright &copy; 2022, Extend Health, LLC. Code released under the [MIT license](LICENSE).
+Copyright &copy; 2023, Extend Health, LLC. Code released under the [MIT license](LICENSE).
 
 [git-version-lite]: https://github.com/im-open/git-version-lite

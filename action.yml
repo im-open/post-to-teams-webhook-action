@@ -1,15 +1,23 @@
-name: 'JavaScript Action Template'
+name: Post to MS Teams Webhook connector
 
-description: 'Add description here'
+description: Post any MessageCard content to Teams through the Webhook connector
 
 inputs:
-  input-1:
-    description: 'Add a description here'
+  URL:
+    description: The configured Webhook connector's URL
     required: true
-
-outputs:
-  output-1:
-    description: 'Add a description here'
+  themeColor:
+    description: An optional six hexadecimal digit color value
+    required: false
+  title:
+    description: An optional plain text title for the card
+    required: false
+  text:
+    description: The primary text of the card in Markdown format
+    required: true
+  sections:
+    description: Text containing a JSON array of section objects
+    required: false
 
 runs:
   using: 'node16'

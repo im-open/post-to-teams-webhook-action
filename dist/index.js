@@ -12777,8 +12777,9 @@ var require_axios = __commonJS({
       const descriptors2 = Object.getOwnPropertyDescriptors(obj);
       const reducedDescriptors = {};
       forEach(descriptors2, (descriptor, name) => {
-        if (reducer(descriptor, name, obj) !== false) {
-          reducedDescriptors[name] = descriptor;
+        let ret;
+        if ((ret = reducer(descriptor, name, obj)) !== false) {
+          reducedDescriptors[name] = ret || descriptor;
         }
       });
       Object.defineProperties(obj, reducedDescriptors);
@@ -12864,6 +12865,12 @@ var require_axios = __commonJS({
       };
       return visit(obj, 0);
     };
+    var isAsyncFn = kindOfTest('AsyncFunction');
+    var isThenable = thing =>
+      thing &&
+      (isObject(thing) || isFunction(thing)) &&
+      isFunction(thing.then) &&
+      isFunction(thing.catch);
     var utils = {
       isArray,
       isArrayBuffer,
@@ -12913,7 +12920,9 @@ var require_axios = __commonJS({
       ALPHABET,
       generateString,
       isSpecCompliantForm,
-      toJSONObject
+      toJSONObject,
+      isAsyncFn,
+      isThenable
     };
     function AxiosError(message, code, config, request, response) {
       Error.call(this);
@@ -13290,9 +13299,6 @@ var require_axios = __commonJS({
       }
       return null;
     }
-    var DEFAULT_CONTENT_TYPE = {
-      'Content-Type': void 0
-    };
     function stringifySafely(rawValue, parser, encoder) {
       if (utils.isString(rawValue)) {
         try {
@@ -13404,15 +13410,13 @@ var require_axios = __commonJS({
       },
       headers: {
         common: {
-          Accept: 'application/json, text/plain, */*'
+          Accept: 'application/json, text/plain, */*',
+          'Content-Type': void 0
         }
       }
     };
-    utils.forEach(['delete', 'get', 'head'], function forEachMethodNoData(method) {
+    utils.forEach(['delete', 'get', 'head', 'post', 'put', 'patch'], method => {
       defaults.headers[method] = {};
-    });
-    utils.forEach(['post', 'put', 'patch'], function forEachMethodWithData(method) {
-      defaults.headers[method] = utils.merge(DEFAULT_CONTENT_TYPE);
     });
     var defaults$1 = defaults;
     var ignoreDuplicateOf = utils.toObjectSet([
@@ -13694,7 +13698,15 @@ var require_axios = __commonJS({
       'User-Agent',
       'Authorization'
     ]);
-    utils.freezeMethods(AxiosHeaders.prototype);
+    utils.reduceDescriptors(AxiosHeaders.prototype, ({ value }, key) => {
+      let mapped = key[0].toUpperCase() + key.slice(1);
+      return {
+        get: () => value,
+        set(headerValue) {
+          this[mapped] = headerValue;
+        }
+      };
+    });
     utils.freezeMethods(AxiosHeaders);
     var AxiosHeaders$1 = AxiosHeaders;
     function transformData(fns, response) {
@@ -13756,7 +13768,7 @@ var require_axios = __commonJS({
       }
       return requestedURL;
     }
-    var VERSION = '1.3.6';
+    var VERSION = '1.6.0';
     function parseProtocol(url2) {
       const match = /^([-+\w]{1,25})(:?\/\/|:)/.exec(url2);
       return (match && match[1]) || '';
@@ -14127,6 +14139,21 @@ var require_axios = __commonJS({
       }
     };
     var ZlibHeaderTransformStream$1 = ZlibHeaderTransformStream;
+    var callbackify = (fn, reducer) => {
+      return utils.isAsyncFn(fn)
+        ? function (...args) {
+            const cb = args.pop();
+            fn.apply(this, args).then(value => {
+              try {
+                reducer ? cb(null, ...reducer(value)) : cb(null, value);
+              } catch (err) {
+                cb(err);
+              }
+            }, cb);
+          }
+        : fn;
+    };
+    var callbackify$1 = callbackify;
     var zlibOptions = {
       flush: zlib__default['default'].constants.Z_SYNC_FLUSH,
       finishFlush: zlib__default['default'].constants.Z_SYNC_FLUSH
@@ -14204,16 +14231,40 @@ var require_axios = __commonJS({
         asyncExecutor(_resolve, _reject, onDoneHandler => (onDone = onDoneHandler)).catch(_reject);
       });
     };
+    var resolveFamily = ({ address, family }) => {
+      if (!utils.isString(address)) {
+        throw TypeError('address must be a string');
+      }
+      return {
+        address,
+        family: family || (address.indexOf('.') < 0 ? 6 : 4)
+      };
+    };
+    var buildAddressEntry = (address, family) =>
+      resolveFamily(utils.isObject(address) ? address : { address, family });
     var httpAdapter =
       isHttpAdapterSupported &&
       function httpAdapter2(config) {
         return wrapAsync(async function dispatchHttpRequest(resolve, reject, onDone) {
-          let { data } = config;
+          let { data, lookup, family } = config;
           const { responseType, responseEncoding } = config;
           const method = config.method.toUpperCase();
           let isDone;
           let rejected = false;
           let req;
+          if (lookup) {
+            const _lookup = callbackify$1(lookup, value =>
+              utils.isArray(value) ? value : [value]
+            );
+            lookup = (hostname, opt, cb) => {
+              _lookup(hostname, opt, (err, arg0, arg1) => {
+                const addresses = utils.isArray(arg0)
+                  ? arg0.map(addr => buildAddressEntry(addr))
+                  : [buildAddressEntry(arg0, arg1)];
+                opt.all ? cb(err, addresses) : cb(err, addresses[0].address, addresses[0].family);
+              });
+            };
+          }
           const emitter = new EventEmitter__default['default']();
           const onFinished = () => {
             if (config.cancelToken) {
@@ -14414,9 +14465,11 @@ var require_axios = __commonJS({
             agents: { http: config.httpAgent, https: config.httpsAgent },
             auth,
             protocol,
+            family,
             beforeRedirect: dispatchBeforeRedirect,
             beforeRedirects: {}
           };
+          !utils.isUndefined(lookup) && (options.lookup = lookup);
           if (config.socketPath) {
             options.socketPath = config.socketPath;
           } else {
@@ -14481,7 +14534,7 @@ var require_axios = __commonJS({
               if (method === 'HEAD' || res.statusCode === 204) {
                 delete res.headers['content-encoding'];
               }
-              switch (res.headers['content-encoding']) {
+              switch ((res.headers['content-encoding'] || '').toLowerCase()) {
                 case 'gzip':
                 case 'x-gzip':
                 case 'compress':
@@ -14567,7 +14620,7 @@ var require_axios = __commonJS({
                   }
                   response.data = responseData;
                 } catch (err) {
-                  reject(AxiosError.from(err, null, config, response.request, response));
+                  return reject(AxiosError.from(err, null, config, response.request, response));
                 }
                 settle(resolve, reject, response);
               });
@@ -14591,7 +14644,7 @@ var require_axios = __commonJS({
           });
           if (config.timeout) {
             const timeout = parseInt(config.timeout, 10);
-            if (isNaN(timeout)) {
+            if (Number.isNaN(timeout)) {
               reject(
                 new AxiosError(
                   'error trying to parse `config.timeout` to int',
@@ -14758,11 +14811,17 @@ var require_axios = __commonJS({
               config.signal.removeEventListener('abort', onCanceled);
             }
           }
-          if (
-            utils.isFormData(requestData) &&
-            (platform.isStandardBrowserEnv || platform.isStandardBrowserWebWorkerEnv)
-          ) {
-            requestHeaders.setContentType(false);
+          let contentType;
+          if (utils.isFormData(requestData)) {
+            if (platform.isStandardBrowserEnv || platform.isStandardBrowserWebWorkerEnv) {
+              requestHeaders.setContentType(false);
+            } else if (!requestHeaders.getContentType(/^\s*multipart\/form-data/)) {
+              requestHeaders.setContentType('multipart/form-data');
+            } else if (utils.isString((contentType = requestHeaders.getContentType()))) {
+              requestHeaders.setContentType(
+                contentType.replace(/^\s*(multipart\/form-data);+/, '$1')
+              );
+            }
           }
           let request = new XMLHttpRequest();
           if (config.auth) {
@@ -14858,7 +14917,7 @@ var require_axios = __commonJS({
           };
           if (platform.isStandardBrowserEnv) {
             const xsrfValue =
-              (config.withCredentials || isURLSameOrigin(fullPath)) &&
+              isURLSameOrigin(fullPath) &&
               config.xsrfCookieName &&
               cookies.read(config.xsrfCookieName);
             if (xsrfValue) {
@@ -14931,37 +14990,48 @@ var require_axios = __commonJS({
         Object.defineProperty(fn, 'adapterName', { value });
       }
     });
+    var renderReason = reason => `- ${reason}`;
+    var isResolvedHandle = adapter =>
+      utils.isFunction(adapter) || adapter === null || adapter === false;
     var adapters = {
       getAdapter: adapters2 => {
         adapters2 = utils.isArray(adapters2) ? adapters2 : [adapters2];
         const { length } = adapters2;
         let nameOrAdapter;
         let adapter;
+        const rejectedReasons = {};
         for (let i = 0; i < length; i++) {
           nameOrAdapter = adapters2[i];
-          if (
-            (adapter = utils.isString(nameOrAdapter)
-              ? knownAdapters[nameOrAdapter.toLowerCase()]
-              : nameOrAdapter)
-          ) {
+          let id;
+          adapter = nameOrAdapter;
+          if (!isResolvedHandle(nameOrAdapter)) {
+            adapter = knownAdapters[(id = String(nameOrAdapter)).toLowerCase()];
+            if (adapter === void 0) {
+              throw new AxiosError(`Unknown adapter '${id}'`);
+            }
+          }
+          if (adapter) {
             break;
           }
+          rejectedReasons[id || '#' + i] = adapter;
         }
         if (!adapter) {
-          if (adapter === false) {
-            throw new AxiosError(
-              `Adapter ${nameOrAdapter} is not supported by the environment`,
-              'ERR_NOT_SUPPORT'
-            );
-          }
-          throw new Error(
-            utils.hasOwnProp(knownAdapters, nameOrAdapter)
-              ? `Adapter '${nameOrAdapter}' is not available in the build`
-              : `Unknown adapter '${nameOrAdapter}'`
+          const reasons = Object.entries(rejectedReasons).map(
+            ([id, state]) =>
+              `adapter ${id} ` +
+              (state === false
+                ? 'is not supported by the environment'
+                : 'is not available in the build')
           );
-        }
-        if (!utils.isFunction(adapter)) {
-          throw new TypeError('adapter is not a function');
+          let s = length
+            ? reasons.length > 1
+              ? 'since :\n' + reasons.map(renderReason).join('\n')
+              : ' ' + renderReason(reasons[0])
+            : 'as no adapter specified';
+          throw new AxiosError(
+            `There is no suitable adapter to dispatch the request ` + s,
+            'ERR_NOT_SUPPORT'
+          );
         }
         return adapter;
       },
@@ -15077,7 +15147,7 @@ var require_axios = __commonJS({
         headers: (a, b) => mergeDeepProperties(headersToObject(a), headersToObject(b), true)
       };
       utils.forEach(
-        Object.keys(config1).concat(Object.keys(config2)),
+        Object.keys(Object.assign({}, config1, config2)),
         function computeConfigValue(prop) {
           const merge2 = mergeMap[prop] || mergeDeepProperties;
           const configValue = merge2(config1[prop], config2[prop], prop);
@@ -15200,9 +15270,8 @@ var require_axios = __commonJS({
           }
         }
         config.method = (config.method || this.defaults.method || 'get').toLowerCase();
-        let contextHeaders;
-        contextHeaders = headers && utils.merge(headers.common, headers[config.method]);
-        contextHeaders &&
+        let contextHeaders = headers && utils.merge(headers.common, headers[config.method]);
+        headers &&
           utils.forEach(['delete', 'get', 'head', 'post', 'put', 'patch', 'common'], method => {
             delete headers[method];
           });
@@ -15477,6 +15546,7 @@ var require_axios = __commonJS({
     axios2.AxiosHeaders = AxiosHeaders$1;
     axios2.formToJSON = thing =>
       formDataToJSON(utils.isHTMLForm(thing) ? new FormData(thing) : thing);
+    axios2.getAdapter = adapters.getAdapter;
     axios2.HttpStatusCode = HttpStatusCode$1;
     axios2.default = axios2;
     module2.exports = axios2;

@@ -38,7 +38,7 @@ jobs:
     steps:
 
       - name: Post message to Teams
-        uses: im-open/post-to-teams-webhook-action@v1.0.2
+        uses: im-open/post-to-teams-webhook-action@v1.1.0
         with:
           URL: 'https://...' # Get this from the configured WebHook connector in an MS Teams channel
           title: An optional plain text title for the top of the card
@@ -132,6 +132,6 @@ This project has adopted the [im-open's Code of Conduct](https://github.com/im-o
 
 ## License
 
-Copyright &copy; 2023, Extend Health, LLC. Code released under the [MIT license](LICENSE).
+Copyright &copy; 2024, Extend Health, LLC. Code released under the [MIT license](LICENSE).
 
 [git-version-lite]: https://github.com/im-open/git-version-lite

@@ -21,26 +21,50 @@ async function run() {
   const title = core.getInput('title', { trimWhitespace: true });
   const sections = core.getMultilineInput('sections', { trimWhitespace: true }).join('');
 
-  let requestObj = {
-    '@type': 'MessageCard',
-    '@context': 'https://schema.org/extensions',
-    text: text
+  let formatted_Card_Payload = {
+    "type": "message",
+    "attachments": [
+      {
+        "contentType": "application/vnd.microsoft.card.adaptive",
+        "contentUrl": null,
+        "content": {
+          "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+          "type": "AdaptiveCard",
+          "version": "1.2",
+          "body": [
+            {
+              "type": "TextBlock",
+              "text": text
+            }
+          ]
+        }
+      }
+    ]
   };
 
   if (themeColor) {
-    requestObj.themeColor = themeColor;
+    formatted_Card_Payload.attachments[0].content.body.push({
+      "type": "TextBlock",
+      "text": `Theme Color: ${themeColor}`
+    });
   }
   if (title) {
-    requestObj.title = title;
+    formatted_Card_Payload.attachments[0].content.body.push({
+      "type": "TextBlock",
+      "text": `Title: ${title}`
+    });
   }
   if (sections) {
     const sectionsObj = JSON.parse(sections);
-    //TODO: ensure that sectionsObj is an array and that all the members of that array are objects.
-    requestObj.sections = sectionsObj;
+    // TODO: ensure that sectionsObj is an array and that all the members of that array are objects.
+    formatted_Card_Payload.attachments[0].content.body.push({
+      "type": "TextBlock",
+      "text": `Sections: ${JSON.stringify(sectionsObj)}`
+    });
   }
 
   try {
-    var resp = await axios.post(url, requestObj, {
+    var resp = await axios.post(url, formatted_Card_Payload, {
       headers: { 'content-type': 'application/json' }
     });
     core.info(`Response Status from Teams Webhook: ${resp.status}`);

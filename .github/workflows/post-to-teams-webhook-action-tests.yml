@@ -112,7 +112,9 @@ jobs:
 
       - name: 2b - Then the outcome should be failure
         if: always()
-        run: ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-url.outcome }}"
+        run: |
+          chmod +x ./test/assert-values-match.sh
+          ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-url.outcome }}"
 
       - name: '-------------------------------------------------------------------------------------------------------------'
         run: echo ""
@@ -130,7 +132,9 @@ jobs:
 
       - name: 3b - Then the outcome should be failure
         if: always()
-        run: ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-text.outcome }}"
+        run: |
+          chmod +x ./test/assert-values-match.sh
+          ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-text.outcome }}"
 
       - name: '-------------------------------------------------------------------------------------------------------------'
         run: echo ""
@@ -148,7 +152,9 @@ jobs:
 
       - name: 4b - Then the outcome should be failure
         if: always()
-        run: ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.bad-url.outcome }}"
+        run: |
+          chmod +x ./test/assert-values-match.sh
+          ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.bad-url.outcome }}"
 
       - name: '-------------------------------------------------------------------------------------------------------------'
         run: echo ""

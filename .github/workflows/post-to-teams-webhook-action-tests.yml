@@ -61,7 +61,7 @@ jobs:
         with:
           # Required - No defaults
           URL: ${{ vars.PIPELINE_BUILDS_WEBHOOK_URL }}
-          text: 'This post was generated from an [automated test](${{ env.TEST_WORKFLOW_RUN }}) in the [external-tests-for-swat-actions](${{ env.TEST_REPO_URL }}) repository.'
+          text: 'This post was generated from an [automated test](${{ env.TEST_WORKFLOW_RUN }}) in the [post-to-teams-webhook-action](${{ env.TEST_REPO_URL }}) repository.'
 
           # Optional - No defaults
           title: ${{ env.TITLE }}

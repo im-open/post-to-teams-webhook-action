@@ -2,11 +2,8 @@
 # Usage:
 #   This workflow will run tests against im-open/post-to-teams-webhook-action.  It
 #   can be manually kicked off by providing the action's ref these tests should
-#   be run against.  It can also be kicked off via repository_dispatch from the 
-#   action to be tested.  The payload should include the ref to be tested.
-#   For both trigger types, this workflow will then checkout the action at the specified
-#   ref and execute the tests.  For repo dispatch triggers additional data in the payload
-#   will be used to report the status of the tests back to the action's repository.
+#   be run against.  It is also kicked off as part of the PR process and is a requirement
+#   to pass before a PR can be merged into the main branch.
 #
 ##########################################################################################
 
@@ -14,8 +11,11 @@ name: post-to-teams-webhook-action-tests
 run-name: Test post-to-teams-webhook-action@${{ inputs.ref || github.event.client_payload.action-ref}}
 
 on:
-  repository_dispatch:
-    types: [post-to-teams-webhook-action-tests]
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
   workflow_dispatch:
     inputs:
       ref:
@@ -29,9 +29,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      ACTION_REF: ${{ inputs.ref || github.event.client_payload.action-ref }}
-      NOTIFICATIONS_CHANNEL: '${{ vars.BUILD_NOTIFICATIONS_CHANNEL_LINK }}'
-      MS_TEAMS_URI: ${{ secrets.MS_TEAMS_URI }}
+      ACTION_REF: ${{ inputs.ref || github.head_ref || github.ref }}
 
       TITLE: 'Automated Test for post-to-teams-webhook-action@${{ inputs.ref || github.event.client_payload.action-ref}}'
       THEME_COLOR_HEX: '2ea44f'
@@ -62,8 +60,8 @@ jobs:
         uses: ./
         with:
           # Required - No defaults
-          URL: ${{ env.MS_TEAMS_URI }}
-          text: 'This post was generated from an [automated test](${{ env.TEST_WORKFLOW_RUN }}) in the [external-tests-for-swat-actions](${{ env.TEST_REPO_URL }}) repository.'
+          URL: ${{ vars.PIPELINE_BUILDS_WEBHOOK_URL }}
+          text: 'This post was generated from an [automated test](${{ env.TEST_WORKFLOW_RUN }}) in the [post-to-teams-webhook-action](${{ env.TEST_REPO_URL }}) repository.'
 
           # Optional - No defaults
           title: ${{ env.TITLE }}
@@ -91,12 +89,12 @@ jobs:
               }
             ]
 
-      - name: 1b - Then a Purple team member can manually verify the post was created correctly in the Build Notifications channel
+      - name: 1b - Then a Purple team member can manually verify the post was created correctly in the Platform - Pipeline Builds teams channel
         if: always()
         run: |
           echo "Please manually check the '${{ env.TITLE }}' post in the Build Notifications Teams channel."
           echo "The criteria to check should be listed in the post.  If it isn't, there is a problem."
-          echo "${{ env.NOTIFICATIONS_CHANNEL}}"
+          echo "${{ vars.PIPELINE_BUILDS_WEBHOOK_URL }}"
 
       - name: '-------------------------------------------------------------------------------------------------------------'
         run: echo ""
@@ -114,7 +112,9 @@ jobs:
 
       - name: 2b - Then the outcome should be failure
         if: always()
-        run: ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-url.outcome }}"
+        run: |
+          chmod +x ./test/assert-values-match.sh
+          ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-url.outcome }}"
 
       - name: '-------------------------------------------------------------------------------------------------------------'
         run: echo ""
@@ -127,12 +127,14 @@ jobs:
         continue-on-error: true # This is needed because we expect the step to fail but we need it to "pass" in order for the test job to succeed.
         uses: ./
         with:
-          URL: '${{ env.MS_TEAMS_URI }}'
+          URL: '${{ vars.PIPELINE_BUILDS_WEBHOOK_URL }}'
           text: ''
 
       - name: 3b - Then the outcome should be failure
         if: always()
-        run: ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-text.outcome }}"
+        run: |
+          chmod +x ./test/assert-values-match.sh
+          ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.missing-text.outcome }}"
 
       - name: '-------------------------------------------------------------------------------------------------------------'
         run: echo ""
@@ -150,29 +152,9 @@ jobs:
 
       - name: 4b - Then the outcome should be failure
         if: always()
-        run: ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.bad-url.outcome }}"
-
-      - name: '-------------------------------------------------------------------------------------------------------------'
-        run: echo ""
-      - name: '                                                   TEARDOWN                                                  '
-        run: echo ""
-
-      - name: Teardown - Report status back to the action's repository
-        if: always() && github.event_name == 'repository_dispatch'
-        uses: actions/github-script@v7
-        with:
-          github-token: ${{ secrets.PIPELINE_BOT_PAT }} # This is an org-level secret
-          script: |
-            const jobStatus = '${{ job.status }}';
-            github.rest.repos.createCommitStatus({
-              owner: '${{ github.event.client_payload.action-org }}',
-              repo: '${{ github.event.client_payload.action-name }}',
-              sha: '${{ github.event.client_payload.action-sha }}',
-              context: '${{ github.event.client_payload.commit-status-context }}',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}',
-              state: jobStatus === 'success' ? 'success' : 'failure',
-              description: jobStatus === 'success' ? 'The external tests have passed' : 'The external tests did not pass',
-            });
+        run: |
+          chmod +x ./test/assert-values-match.sh
+          ./test/assert-values-match.sh --name "step outcome" --expected "failure" --actual "${{ steps.bad-url.outcome }}"
 
       - name: '-------------------------------------------------------------------------------------------------------------'
         run: echo ""

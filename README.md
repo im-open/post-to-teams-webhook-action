@@ -38,7 +38,7 @@ jobs:
     steps:
 
       - name: Post message to Teams
-        uses: im-open/post-to-teams-webhook-action@v1.1.1
+        uses: im-open/post-to-teams-webhook-action@v1.1.2
         with:
           URL: 'https://...' # Get this from the configured WebHook connector in an MS Teams channel
           title: An optional plain text title for the top of the card
